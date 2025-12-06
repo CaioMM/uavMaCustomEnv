@@ -1,8 +1,8 @@
-from UavUfpaEnv.envs.UavUfpaEnv import UavUfpaEnv
+from UavMaUfpaEnv.envs.UavMaUfpaEnv import UavMaUfpaEnv
 from stable_baselines3.common.env_checker import check_env
 
 def test_env_initialization():
-    env = UavUfpaEnv(
+    env = UavMaUfpaEnv(
         num_uavs=2,
         num_endnodes=7,
         max_episode_steps=100,
@@ -10,16 +10,17 @@ def test_env_initialization():
         lambda_max=5,
         debug=False,
         evaluate_mode=True,
-        seed=42
+        seed=42,
+        render_mode=True
     )
 
-    print("Checking environment initialization...")
-    try:
-        check_env(env, warn=True)
-        print("Environment check passed.")
-    except Exception as e:
-        print(f"Environment check failed: {e}")
-        return
+    # print("Checking environment initialization...")
+    # try:
+    #     check_env(env, warn=True)
+    #     print("Environment check passed.")
+    # except Exception as e:
+    #     print(f"Environment check failed: {e}")
+    #     return
 
     print("Environment initialized successfully with the following parameters:")
     print(f"Number of UAVs: {len(env.uavs)}")
@@ -49,8 +50,8 @@ def test_env_initialization():
         print("Initial Observation:", observation)
         print("Initial Info:", info)
         print(f'SNR Matrix after reset: {env.snr_matrix}')
-        action = env.action_space.sample()
-        observation, reward, done, truncated, info = env.step(action)
+        actions = {f'uav_{i}': env.action_space()[f'uav_{i}'].sample() for i in range(env.num_uavs)}
+        observation, reward, done, truncated, info = env.step(actions)
         actionName = []
         sfs = []
         tps = []
@@ -63,15 +64,14 @@ def test_env_initialization():
             
             # movement action is at index 0 to UAV 1, index 4 to UAV 2, etc.
             # get movement action for this UAV
-            actionName.append(env.movement_actions[action[0 + uavIdx * 4]])
-                
+            actionName.append(env.movement_actions[actions[f'uav_{uavIdx}'][0]])
 
-            print(f'Action taken by UAV {uavIdx}: {env.movement_actions[action[0 + uavIdx * 4]]}, SF: {uav.sf}, TP: {uav.tp}, BW: {uav.bw}')
+            print(f'Action taken by UAV {uavIdx}: {env.movement_actions[actions[f'uav_{uavIdx}'][0]]}, SF: {uav.sf}, TP: {uav.tp}, BW: {uav.bw}')
     
         print(f'Position after step: {[uav.grid_id for uav in env.uavs]}')
         print(f'SNR Matrix after step: {env.snr_matrix}')
         print(f'Coverage after step: {info["total_coverage"]}, Energy Efficiency after step: {info["global_ee"]}')
-        print(f'Step {s+1} - Action taken: {action}, Reward: {reward}, Done: {done}, Truncated: {truncated}, Info: {info}')
+        print(f'Step {s+1} - Action taken: {actions}, Reward: {reward}, Done: {done}, Truncated: {truncated}, Info: {info}')
         print("-" * 50)
     
 if __name__ == "__main__":
